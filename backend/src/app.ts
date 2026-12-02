@@ -4,6 +4,8 @@ import cors from "cors";
 import googleBooksRoute from "./modules/googleBooks/googleBooks.route";
 import bookRoute from "./modules/books/book.route";
 
+import orderRoutes from './modules/orders/order.route';
+
 const app = express();
 
 app.use(cors());
@@ -27,4 +29,7 @@ app.use((_req, res) => {
   });
 });
 
+app.use('/api/orders', orderRoutes);
+
 export default app;
+
