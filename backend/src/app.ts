@@ -1,3 +1,4 @@
+import categoryRoute from "./modules/categories/category.route";
 import express from "express";
 import cors from "cors";
 
@@ -21,6 +22,7 @@ app.get("/", (_req, res) => {
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/google-books", googleBooksRoute);
 app.use("/api/v1/books", bookRoute);
+app.use("/api/v1/categories", categoryRoute);
 app.use('/api/orders', orderRoutes);
 
 app.use((_req, res) => {
