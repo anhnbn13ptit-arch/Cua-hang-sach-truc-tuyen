@@ -50,14 +50,14 @@ const Header = ({
         )}
 
         <div className="header__actions">
-          <button
-            type="button"
+          <Link
+            to="/cart"
             className="cart"
             aria-label={`Giỏ hàng, ${cartCount} sản phẩm`}
           >
             <ShoppingCart size={22} aria-hidden />
             {cartCount > 0 && <span className="cart__count">{cartCount}</span>}
-          </button>
+          </Link>
 
           {user ? (
             <div className="user">

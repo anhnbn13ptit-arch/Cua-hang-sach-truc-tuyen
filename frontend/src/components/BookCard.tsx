@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { PackageX, Plus, Star } from "lucide-react";
 import type { Book } from "../types/book";
 import { formatPrice, getDiscountPercent } from "../utils/format";
@@ -18,21 +19,31 @@ const BookCard = ({ book, onAddToCart }: BookCardProps) => {
   return (
     <article className="book">
       <div className="book__cover">
-        {book.thumbnail && !imgFailed ? (
-          <img
-            src={book.thumbnail}
-            alt={`Bìa sách ${book.title}`}
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-          />
-        ) : (
-          <div className="book__fallback">{book.title}</div>
-        )}
+        <Link
+          to={`/books/${book._id}`}
+          style={{ display: "block", width: "100%", height: "100%" }}
+        >
+          {book.thumbnail && !imgFailed ? (
+            <img
+              src={book.thumbnail}
+              alt={`Bìa sách ${book.title}`}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <div className="book__fallback">{book.title}</div>
+          )}
+        </Link>
         {percent > 0 && <span className="book__badge">-{percent}%</span>}
       </div>
 
       <h3 className="book__title" title={book.title}>
-        {book.title}
+        <Link
+          to={`/books/${book._id}`}
+          style={{ color: "inherit", textDecoration: "none" }}
+        >
+          {book.title}
+        </Link>
       </h3>
       <p className="book__authors">
         {book.authors.length > 0 ? book.authors.join(", ") : "Chưa rõ tác giả"}

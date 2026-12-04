@@ -1,6 +1,12 @@
+export interface BookCategoryRef {
+  _id: string;
+  name: string;
+  slug: string;
+}
+
 export interface Book {
   _id: string;
-  googleBooksId: string;
+  googleBooksId?: string;
   title: string;
   authors: string[];
   publisher?: string;
@@ -17,7 +23,7 @@ export interface Book {
   stock: number;
   soldCount: number;
 
-  category?: string | null;
+  category?: string | BookCategoryRef | null;
   status: "active" | "inactive";
   featured: boolean;
   averageRating: number;
