@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Types } from "mongoose";
 
 export interface IBook extends Document {
-  googleBooksId: string;
+  googleBooksId?: string;
   title: string;
   authors: string[];
   publisher?: string;
@@ -29,7 +29,6 @@ const bookSchema = new Schema<IBook>(
   {
     googleBooksId: {
       type: String,
-      required: true,
       unique: true,
       sparse: true
     },
