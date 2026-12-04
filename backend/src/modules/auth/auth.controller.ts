@@ -69,7 +69,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       name: name.trim(),
       email: normalizedEmail,
       password: await hashPassword(password),
-      role: "user"
+      role: "user",
     });
 
     res.status(201).json({
@@ -156,4 +156,199 @@ export const getMe = (req: Request, res: Response): void => {
     success: true,
     data: toPublicUser(req.user)
   });
+};
+
+// Cập nhật hồ sơ 
+export const updateProfile = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Vui lòng đăng nhập"
+      });
+      return;
+    }
+
+    const { name } = req.body ?? {};
+
+    if (
+      typeof name !== "string" ||
+      name.trim().length < 2 ||
+      name.trim().length > 50
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Tên phải từ 2 đến 50 ký tự"
+      });
+      return;
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id.toString(),
+      { $set: { name: name.trim() } },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Tài khoản không tồn tại"
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Cập nhật hồ sơ thành công",
+      data: toPublicUser(user)
+    });
+  } catch {
+    res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật hồ sơ, vui lòng thử lại sau"
+    });
+  }
+};
+
+// Đổi mật khẩu
+export const changePassword = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Vui lòng đăng nhập"
+      });
+      return;
+    }
+
+    const { currentPassword, newPassword } = req.body ?? {};
+
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string") {
+      res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới"
+      });
+      return;
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      res.status(400).json({
+        success: false,
+        message: "Mật khẩu mới phải từ 8 đến 72 ký tự"
+      });
+      return;
+    }
+
+    const user = await User.findById(req.user._id.toString()).select("+password");
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Tài khoản không tồn tại"
+      });
+      return;
+    }
+
+    const isMatch = await comparePassword(currentPassword, user.password);
+
+    if (!isMatch) {
+      res.status(400).json({
+        success: false,
+        message: "Mật khẩu hiện tại không đúng"
+      });
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      res.status(400).json({
+        success: false,
+        message: "Mật khẩu mới phải khác mật khẩu hiện tại"
+      });
+      return;
+    }
+
+    user.password = await hashPassword(newPassword);
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Đổi mật khẩu thành công"
+    });
+  } catch {
+    res.status(500).json({
+      success: false,
+      message: "Không thể đổi mật khẩu, vui lòng thử lại sau"
+    });
+  }
+};
+export const deleteAccount = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Vui lòng đăng nhập"
+      });
+      return;
+    }
+
+    // Tránh vô tình xóa mất tài khoản quản trị
+    if (req.user.role === "admin") {
+      res.status(403).json({
+        success: false,
+        message: "Tài khoản quản trị không thể tự xóa"
+      });
+      return;
+    }
+
+    const { password } = req.body ?? {};
+
+    if (typeof password !== "string" || password.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập mật khẩu để xác nhận"
+      });
+      return;
+    }
+
+    const user = await User.findById(req.user._id.toString()).select("+password");
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Tài khoản không tồn tại"
+      });
+      return;
+    }
+
+    const isMatch = await comparePassword(password, user.password);
+
+    if (!isMatch) {
+      res.status(400).json({
+        success: false,
+        message: "Mật khẩu không đúng"
+      });
+      return;
+    }
+
+    await user.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Đã xóa tài khoản"
+    });
+  } catch {
+    res.status(500).json({
+      success: false,
+      message: "Không thể xóa tài khoản, vui lòng thử lại sau"
+    });
+  }
 };

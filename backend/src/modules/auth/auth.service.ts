@@ -50,5 +50,6 @@ export const toPublicUser = (user: IUser) => ({
   id: user._id.toString(),
   name: user.name,
   email: user.email,
-  role: user.role
+  role: user.role,
+  createdAt: user.createdAt
 });
