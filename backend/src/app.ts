@@ -4,6 +4,7 @@ import cors from "cors";
 import googleBooksRoute from "./modules/googleBooks/googleBooks.route";
 import bookRoute from "./modules/books/book.route";
 import authRoute from "./modules/auth/auth.route";
+import orderRoutes from './modules/orders/order.route';
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.get("/", (_req, res) => {
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/google-books", googleBooksRoute);
 app.use("/api/v1/books", bookRoute);
+app.use('/api/orders', orderRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
