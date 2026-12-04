@@ -11,6 +11,7 @@ import {
   Star
 } from "lucide-react";
 import Header from "../components/Header";
+import BookReviews from "../components/BookReviews";
 import { getBookById } from "../api/bookApi";
 import { getErrorMessage } from "../api/axios";
 import type { Book } from "../types/book";
@@ -86,6 +87,13 @@ const BookDetailPage = () => {
     book?.category && typeof book.category === "object"
       ? book.category.name
       : book?.categories?.[0] || "Chưa phân loại";
+
+  const refreshBook = () => {
+    if (!id) return;
+    getBookById(id)
+      .then((data) => setBook(data))
+      .catch(() => {});
+  };
 
   const handleChangeQty = (nextQty: number) => {
     if (!book) return;
@@ -332,6 +340,7 @@ const BookDetailPage = () => {
                 {book.description || "Chưa có mô tả cho cuốn sách này."}
               </div>
             </section>
+            <BookReviews bookId={book._id} onRatingChange={refreshBook} />
           </>
         )}
       </main>
