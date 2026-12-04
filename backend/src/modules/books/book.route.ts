@@ -12,15 +12,12 @@ import { authenticate, authorize } from "../../middlewares/auth";
 
 const router = Router();
 
-// Ai cũng xem được
 router.get("/", getAllBooks);
 
-// Phải đặt trước "/:id", nếu không "categories" bị hiểu là một id
 router.get("/categories", getCategories);
 
 router.get("/:id", getBookByIdFromDB);
 
-// Chỉ admin
 router.post(
   "/import/google-books/:volumeId",
   authenticate,
