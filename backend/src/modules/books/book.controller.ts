@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import mongoose from "mongoose";
 import Book from "../../models/book";
 import { getBookById } from "../googleBooks/googleBooks.service";
+import { buildSearchConditions } from "../../utils/search";
 
 interface ImportBookBody {
   price: number;
@@ -107,7 +108,22 @@ export const importGoogleBook = async (
   }
 };
 
-// Lấy danh sách sách
+const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1 },
+  bestselling: { soldCount: -1, createdAt: -1 },
+  price_asc: { price: 1 },
+  price_desc: { price: -1 }
+};
+
+// Chỉ nhận chuỗi (bỏ qua mảng/object do query string tạo ra) và cắt độ dài
+const readString = (value: unknown, maxLength: number): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim().slice(0, maxLength);
+  return trimmed || undefined;
+};
+
+// Lấy danh sách sách: tìm kiếm, lọc, sắp xếp, phân trang
+// GET /books?search=&category=&featured=true&sort=newest|bestselling|price_asc|price_desc&page=&limit=
 export const getAllBooks = async (
   req: Request,
   res: Response
@@ -121,12 +137,39 @@ export const getAllBooks = async (
 
     const skip = (page - 1) * limit;
 
+    const search = readString(req.query.search, 100);
+    const category = readString(req.query.category, 100);
+    const sortKey = readString(req.query.sort, 20) ?? "newest";
+
+    const sort = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, sortKey)
+      ? SORT_OPTIONS[sortKey]
+      : SORT_OPTIONS.newest;
+
+    // Khách chỉ thấy sách đang bán
+    const filter: Record<string, unknown> = { status: "active" };
+
+    if (category) {
+      filter.categories = category;
+    }
+
+    if (req.query.featured === "true") {
+      filter.featured = true;
+    }
+
+    if (search) {
+      const conditions = buildSearchConditions(search);
+      if (conditions.length > 0) {
+        filter.$and = conditions;
+      }
+    }
+
     const [books, total] = await Promise.all([
-      Book.find()
-        .sort({ createdAt: -1 })
+      Book.find(filter)
+        // _id để thứ tự ổn định khi nhiều sách cùng giá trị sắp xếp
+        .sort({ ...sort, _id: -1 })
         .skip(skip)
         .limit(limit),
-      Book.countDocuments()
+      Book.countDocuments(filter)
     ]);
 
     res.status(200).json({
@@ -138,6 +181,37 @@ export const getAllBooks = async (
         limit,
         totalPages: Math.ceil(total / limit)
       }
+    });
+  } catch (error: unknown) {
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error
+        ? error.message
+        : "Internal server error"
+    });
+  }
+};
+
+// Danh sách thể loại đang có (để làm bộ lọc), nhiều sách nhất đứng đầu
+export const getCategories = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+
+    const categories = await Book.aggregate<{ _id: string; count: number }>([
+      { $match: { status: "active" } },
+      { $unwind: "$categories" },
+      { $match: { categories: { $ne: "" } } },
+      { $group: { _id: "$categories", count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: limit }
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: categories.map((c) => ({ name: c._id, count: c.count }))
     });
   } catch (error: unknown) {
     res.status(500).json({
