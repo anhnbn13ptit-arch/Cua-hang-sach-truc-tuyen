@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import Book from "../../models/book";
+import Category from "../../models/category";
+import Review from "../../models/review";
 import { getBookById } from "../googleBooks/googleBooks.service";
 import { buildSearchConditions } from "../../utils/search";
 
@@ -239,7 +241,7 @@ export const getBookByIdFromDB = async (
       return;
     }
 
-    const book = await Book.findById(id);
+    const book = await Book.findById(id).populate("category", "name slug");;
 
     if (!book) {
       res.status(404).json({
@@ -283,7 +285,13 @@ export const updateBook = async (
       "title",
       "authors",
       "publisher",
+      "publishedDate",
       "description",
+      "isbn",
+      "pageCount",
+      "language",
+      "thumbnail",
+      "categories",
       "price",
       "discountPrice",
       "stock",
@@ -393,6 +401,9 @@ export const deleteBook = async (
       return;
     }
 
+    await Review.deleteMany({ book: id });
+
+
     res.status(200).json({
       success: true,
       message: "Book deleted successfully"
@@ -403,6 +414,207 @@ export const deleteBook = async (
       message: error instanceof Error
         ? error.message
         : "Internal server error"
+    });
+  }
+};
+
+interface CreateBookBody {
+  title?: string;
+  authors?: string[];
+  publisher?: string;
+  publishedDate?: string;
+  description?: string;
+  isbn?: string;
+  pageCount?: number;
+  language?: string;
+  thumbnail?: string;
+  categories?: string[];
+  category?: string | null;
+  price?: number;
+  discountPrice?: number;
+  stock?: number;
+  status?: "active" | "inactive";
+  featured?: boolean;
+}
+
+// POST /api/v1/books - Admin tự thêm sách thủ công
+export const createBook = async (
+  req: Request<object, object, CreateBookBody>,
+  res: Response
+): Promise<void> => {
+  try {
+    const {
+      title,
+      authors,
+      publisher,
+      publishedDate,
+      description,
+      isbn,
+      pageCount,
+      language,
+      thumbnail,
+      categories,
+      category,
+      price,
+      discountPrice,
+      stock,
+      status,
+      featured
+    } = req.body;
+
+    if (typeof title !== "string" || !title.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "Tên sách không được để trống"
+      });
+      return;
+    }
+
+    if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+      res.status(400).json({
+        success: false,
+        message: "Giá sách không hợp lệ"
+      });
+      return;
+    }
+
+    if (
+      discountPrice !== undefined &&
+      (typeof discountPrice !== "number" ||
+        !Number.isFinite(discountPrice) ||
+        discountPrice < 0 ||
+        discountPrice > price)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Giá khuyến mãi phải lớn hơn 0 và không lớn hơn giá gốc"
+      });
+      return;
+    }
+
+    const finalStock = stock ?? 0;
+    if (
+      typeof finalStock !== "number" ||
+      !Number.isInteger(finalStock) ||
+      finalStock < 0
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Số lượng tồn kho không hợp lệ"
+      });
+      return;
+    }
+
+    // Kiểm tra danh mục tham chiếu nếu Admin có chọn
+    let categoryId: mongoose.Types.ObjectId | null = null;
+    const categoryNames = Array.isArray(categories)
+      ? categories.map((c) => String(c).trim()).filter(Boolean)
+      : [];
+
+    if (category) {
+      if (!mongoose.isValidObjectId(category)) {
+        res.status(400).json({
+          success: false,
+          message: "ID danh mục không hợp lệ"
+        });
+        return;
+      }
+
+      const categoryDoc = await Category.findById(category);
+      if (!categoryDoc) {
+        res.status(404).json({
+          success: false,
+          message: "Danh mục không tồn tại"
+        });
+        return;
+      }
+
+      categoryId = categoryDoc._id as mongoose.Types.ObjectId;
+      // Đồng bộ tên danh mục vào mảng categories để bộ lọc Trang chủ của Đức cũng tìm thấy
+      if (!categoryNames.includes(categoryDoc.name)) {
+        categoryNames.push(categoryDoc.name);
+      }
+    }
+
+    const newBook = await Book.create({
+      title: title.trim(),
+      authors: Array.isArray(authors)
+        ? authors.map((a) => String(a).trim()).filter(Boolean)
+        : [],
+      publisher: publisher?.trim(),
+      publishedDate: publishedDate?.trim(),
+      description: description?.trim(),
+      isbn: isbn?.trim(),
+      pageCount: typeof pageCount === "number" && pageCount >= 0 ? pageCount : 0,
+      language: language?.trim() || "vi",
+      thumbnail: thumbnail?.trim(),
+      categories: categoryNames,
+      category: categoryId,
+      price,
+      discountPrice,
+      stock: finalStock,
+      status: status === "inactive" ? "inactive" : "active",
+      featured: Boolean(featured)
+    });
+
+    const populatedBook = await newBook.populate("category", "name slug");
+
+    res.status(201).json({
+      success: true,
+      message: "Thêm sách thành công",
+      data: populatedBook
+    });
+  } catch (error: unknown) {
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Lỗi server"
+    });
+  }
+};
+
+// GET /api/v1/books/admin/all - Lấy toàn bộ sách cho trang Admin (gồm cả sách inactive)
+export const getAdminBooks = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const search = readString(req.query.search, 100);
+    const filter: Record<string, unknown> = {};
+
+    if (search) {
+      const conditions = buildSearchConditions(search);
+      if (conditions.length > 0) {
+        filter.$and = conditions;
+      }
+    }
+
+    const [books, total] = await Promise.all([
+      Book.find(filter)
+        .populate("category", "name slug")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit),
+      Book.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: books,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+  } catch (error: unknown) {
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Lỗi server"
     });
   }
 };
