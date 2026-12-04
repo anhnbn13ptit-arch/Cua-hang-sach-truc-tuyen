@@ -39,3 +39,20 @@ export interface BookListResponse {
   data: Book[];
   pagination: Pagination;
 }
+
+export interface BookResponse {
+  success: boolean;
+  data: Book;
+}
+
+export interface BookCategory {
+  name: string;
+  count: number;
+}
+
+export interface CategoryListResponse {
+  success: boolean;
+  data: BookCategory[];
+}
+
+export type BookSort = "newest" | "bestselling" | "price_asc" | "price_desc";

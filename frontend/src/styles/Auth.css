@@ -1,10 +1,10 @@
-/* Dùng lại biến màu từ MainPage.css (:root) */
-
 /* Header: khu vực tài khoản */
 .header__actions { display: flex; align-items: center; gap: 12px; }
 .user { display: flex; align-items: center; gap: 10px; }
 .user__name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; max-width: 160px; }
 .user__name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.user__name { color: var(--ink); text-decoration: none; }
+a.user__name:hover { color: var(--forest); }
 .user__badge {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px; border-radius: 999px;
@@ -77,9 +77,11 @@ a.btn { text-decoration: none; }
   .auth { grid-template-columns: 1fr; }
   .auth__brand { padding: 20px 24px; }
   .auth__brand p { display: none; }
-  .user__name { display: none; }
+  .user__name span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spin { animation-duration: 2.5s; }
 }
+
+.header__spacer { flex: 1; }

@@ -8,16 +8,22 @@ import {
   UserRound
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import "../styles/Auth.css";
+import "../styles/auth.css";
 
 interface HeaderProps {
-  query: string;
-  onQueryChange: (value: string) => void;
-  cartCount: number;
   onHome: () => void;
+  cartCount?: number;
+  // Không truyền hai prop này thì ẩn ô tìm kiếm (dùng ở trang chi tiết)
+  query?: string;
+  onQueryChange?: (value: string) => void;
 }
 
-const Header = ({ query, onQueryChange, cartCount, onHome }: HeaderProps) => {
+const Header = ({
+  onHome,
+  query = "",
+  onQueryChange,
+  cartCount = 0
+}: HeaderProps) => {
   const { user, isAdmin, logout } = useAuth();
 
   return (
@@ -28,16 +34,20 @@ const Header = ({ query, onQueryChange, cartCount, onHome }: HeaderProps) => {
           <span>Bookstore</span>
         </button>
 
-        <label className="search">
-          <Search size={18} aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Tìm theo tên sách hoặc tác giả"
-            aria-label="Tìm sách"
-          />
-        </label>
+        {onQueryChange ? (
+          <label className="search">
+            <Search size={18} aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="Tìm theo tên sách hoặc tác giả"
+              aria-label="Tìm sách"
+            />
+          </label>
+        ) : (
+          <div className="header__spacer" />
+        )}
 
         <div className="header__actions">
           <button
@@ -51,10 +61,10 @@ const Header = ({ query, onQueryChange, cartCount, onHome }: HeaderProps) => {
 
           {user ? (
             <div className="user">
-              <span className="user__name">
+              <Link to="/profile" className="user__name" title="Hồ sơ của tôi">
                 <UserRound size={18} aria-hidden />
                 <span>{user.name}</span>
-              </span>
+              </Link>
               {isAdmin && (
                 <span className="user__badge">
                   <ShieldCheck size={14} aria-hidden /> Admin

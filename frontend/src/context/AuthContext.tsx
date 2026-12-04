@@ -12,7 +12,13 @@ import {
   getToken,
   setToken
 } from "../api/axios";
-import { getMeRequest, loginRequest, registerRequest } from "../api/authApi";
+import {
+  getMeRequest,
+  loginRequest,
+  registerRequest,
+  updateProfileRequest,
+  deleteAccountRequest
+} from "../api/authApi";
 import type { User } from "../types/auth";
 
 export interface AuthContextValue {
@@ -22,6 +28,8 @@ export interface AuthContextValue {
   initializing: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  updateProfile: (name: string) => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -77,6 +85,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     []
   );
 
+  const updateProfile = useCallback(async (name: string) => {
+    const updated = await updateProfileRequest({ name });
+    setUser(updated);
+  }, []);
+
+  const deleteAccount = useCallback(async (password: string) => {
+    await deleteAccountRequest(password);
+    clearToken();
+    setUser(null);
+  }, []);
+
   const logout = useCallback(() => {
     clearToken();
     setUser(null);
@@ -89,9 +108,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       initializing,
       login,
       register,
+      updateProfile,
+      deleteAccount,
       logout
     }),
-    [user, initializing, login, register, logout]
+    [user, initializing, login, register, updateProfile, deleteAccount, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

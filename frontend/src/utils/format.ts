@@ -14,7 +14,6 @@ export const getDiscountPercent = (
   return Math.round((1 - discountPrice / price) * 100);
 };
 
-// Bỏ dấu tiếng Việt để tìm "nha gia kim" ra "Nhà giả kim"
 export const normalizeText = (value: string): string =>
   value
     .toLowerCase()

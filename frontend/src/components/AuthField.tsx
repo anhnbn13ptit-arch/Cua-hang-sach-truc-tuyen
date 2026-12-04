@@ -9,6 +9,7 @@ interface AuthFieldProps {
   icon: LucideIcon;
   autoComplete: string;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 const AuthField = ({
@@ -18,7 +19,8 @@ const AuthField = ({
   onChange,
   icon: Icon,
   autoComplete,
-  placeholder
+  placeholder,
+  disabled
 }: AuthFieldProps) => {
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -36,6 +38,7 @@ const AuthField = ({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           placeholder={placeholder}
+          disabled={disabled}
           required
         />
         {isPassword && (

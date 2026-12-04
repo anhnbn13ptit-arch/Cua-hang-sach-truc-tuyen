@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   ChevronLeft,
@@ -9,9 +9,10 @@ import {
 import Header from "../components/Header";
 import BookCard from "../components/BookCard";
 import { useBooks } from "../hooks/useBooks";
-import { normalizeText } from "../utils/format";
+import { useCategories } from "../hooks/useCategories";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type { Book } from "../types/book";
-import "./MainPage.css";
+import "../styles/MainPage.css";
 
 const PAGE_SIZE = 12;
 const MAX_CATEGORIES = 8;
@@ -54,61 +55,45 @@ const Shelf = ({ title, books, onAddToCart }: ShelfProps) => {
 };
 
 const MainPage = () => {
-  const { books, loading, error, reload } = useBooks();
-
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [page, setPage] = useState(1);
+  // Chưa có API giỏ hàng nên tạm chỉ đếm số lượng
   const [cartCount, setCartCount] = useState(0);
+  const handleAddToCart = () => setCartCount((n) => n + 1);
 
   const allBooksRef = useRef<HTMLElement>(null);
 
-  const activeBooks = useMemo(
-    () => books.filter((b) => b.status === "active"),
-    [books]
+
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(trimmedQuery);
+  const searching = trimmedQuery !== debouncedQuery;
+
+  const isFiltering = trimmedQuery !== "" || category !== "all";
+
+  const list = useBooks({
+    page,
+    limit: PAGE_SIZE,
+    search: debouncedQuery || undefined,
+    category: category === "all" ? undefined : category
+  });
+
+  const featuredList = useBooks({ featured: true, limit: 12 }, !isFiltering);
+  const bestsellerList = useBooks(
+    { sort: "bestselling", limit: 12 },
+    !isFiltering
   );
 
-  // Thể loại phổ biến nhất
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>();
-    activeBooks.forEach((b) =>
-      b.categories.forEach((c) => counts.set(c, (counts.get(c) ?? 0) + 1))
-    );
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, MAX_CATEGORIES)
-      .map(([name]) => name);
-  }, [activeBooks]);
+  const categories = useCategories(MAX_CATEGORIES);
 
-  const featured = useMemo(
-    () => activeBooks.filter((b) => b.featured).slice(0, 12),
-    [activeBooks]
-  );
+  const featured = featuredList.books;
+  const bestsellers = bestsellerList.books.filter((b) => b.soldCount > 0);
 
-  const bestsellers = useMemo(
-    () =>
-      [...activeBooks]
-        .filter((b) => b.soldCount > 0)
-        .sort((a, b) => b.soldCount - a.soldCount)
-        .slice(0, 12),
-    [activeBooks]
-  );
+  const total = list.pagination?.total ?? 0;
+  const totalPages = Math.max(list.pagination?.totalPages ?? 1, 1);
+  const showLoading = list.loading || searching;
 
-  const filtered = useMemo(() => {
-    const q = normalizeText(query.trim());
-    return activeBooks.filter((b) => {
-      const matchCategory = category === "all" || b.categories.includes(category);
-      const matchQuery =
-        !q || normalizeText(`${b.title} ${b.authors.join(" ")}`).includes(q);
-      return matchCategory && matchQuery;
-    });
-  }, [activeBooks, query, category]);
-
-  const isFiltering = query.trim() !== "" || category !== "all";
-  const totalPages = Math.max(Math.ceil(filtered.length / PAGE_SIZE), 1);
-  const pageBooks = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const heroCovers = (bestsellers.length > 0 ? bestsellers : activeBooks)
+  const heroCovers = (bestsellers.length > 0 ? bestsellers : list.books)
     .filter((b) => b.thumbnail)
     .slice(0, 3);
 
@@ -134,9 +119,6 @@ const MainPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Tạm thời chỉ đếm số lượng, khi có API giỏ hàng thì gọi ở đây
-  const handleAddToCart = () => setCartCount((n) => n + 1);
-
   return (
     <>
       <Header
@@ -153,8 +135,8 @@ const MainPage = () => {
               <div className="hero__text">
                 <h1>Tìm cuốn sách tiếp theo của bạn</h1>
                 <p>
-                  {activeBooks.length > 0
-                    ? `${activeBooks.length} đầu sách đang có tại cửa hàng, giao tận nơi.`
+                  {total > 0
+                    ? `${total} đầu sách đang có tại cửa hàng, giao tận nơi.`
                     : "Sách mới được cập nhật mỗi tuần."}
                 </p>
                 <button
@@ -180,17 +162,17 @@ const MainPage = () => {
         )}
 
         <div className="container">
-          {error && (
+          {list.error && (
             <div className="notice" role="alert">
               <AlertCircle size={20} aria-hidden />
-              <p>{error}</p>
-              <button type="button" className="btn btn--small" onClick={reload}>
+              <p>{list.error}</p>
+              <button type="button" className="btn btn--small" onClick={list.reload}>
                 <RefreshCw size={16} aria-hidden /> Thử lại
               </button>
             </div>
           )}
 
-          {!error && !isFiltering && !loading && (
+          {!list.error && !isFiltering && (
             <>
               <Shelf title="Sách nổi bật" books={featured} onAddToCart={handleAddToCart} />
               <Shelf title="Bán chạy nhất" books={bestsellers} onAddToCart={handleAddToCart} />
@@ -200,13 +182,15 @@ const MainPage = () => {
           <section className="section" ref={allBooksRef}>
             <div className="section__head">
               <h2>
-                {isFiltering ? `Kết quả (${filtered.length})` : "Tất cả sách"}
+                {isFiltering
+                  ? `Kết quả${showLoading ? "" : ` (${total})`}`
+                  : "Tất cả sách"}
               </h2>
             </div>
 
             {categories.length > 0 && (
               <div className="chips" role="group" aria-label="Lọc theo thể loại">
-                {["all", ...categories].map((c) => (
+                {["all", ...categories.map((c) => c.name)].map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -220,7 +204,7 @@ const MainPage = () => {
               </div>
             )}
 
-            {loading && (
+            {showLoading && (
               <div className="grid" aria-busy="true">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="skeleton" />
@@ -228,7 +212,7 @@ const MainPage = () => {
               </div>
             )}
 
-            {!loading && !error && filtered.length === 0 && (
+            {!showLoading && !list.error && list.books.length === 0 && (
               <div className="empty">
                 <SearchX size={40} aria-hidden />
                 <p>
@@ -244,9 +228,9 @@ const MainPage = () => {
               </div>
             )}
 
-            {!loading && pageBooks.length > 0 && (
+            {!showLoading && list.books.length > 0 && (
               <div className="grid">
-                {pageBooks.map((book) => (
+                {list.books.map((book) => (
                   <BookCard key={book._id} book={book} onAddToCart={handleAddToCart} />
                 ))}
               </div>

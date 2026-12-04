@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
-import "../styles/auth.css";
+import "../styles/Auth.css";
 
 interface AuthLayoutProps {
   title: string;

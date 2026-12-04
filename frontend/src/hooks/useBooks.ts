@@ -1,26 +1,31 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { getBooks } from "../api/bookApi";
+import { getBooks, type GetBooksParams } from "../api/bookApi";
 import { getErrorMessage } from "../api/axios";
-import type { Book } from "../types/book";
+import type { Book, Pagination } from "../types/book";
 
-// Backend giới hạn tối đa 100 sách / request (xem getAllBooks)
-const FETCH_LIMIT = 100;
-
-export const useBooks = () => {
+export const useBooks = (params: GetBooksParams = {}, enabled = true) => {
   const [books, setBooks] = useState<Book[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  const paramsKey = JSON.stringify(params);
+
   useEffect(() => {
+    if (!enabled) return;
+
     const controller = new AbortController();
 
     setLoading(true);
     setError(null);
 
-    getBooks({ page: 1, limit: FETCH_LIMIT }, controller.signal)
-      .then((res) => setBooks(res.data))
+    getBooks(JSON.parse(paramsKey) as GetBooksParams, controller.signal)
+      .then((res) => {
+        setBooks(res.data);
+        setPagination(res.pagination);
+      })
       .catch((err: unknown) => {
         if (axios.isCancel(err)) return;
         setError(getErrorMessage(err));
@@ -30,7 +35,13 @@ export const useBooks = () => {
       });
 
     return () => controller.abort();
-  }, [attempt]);
+  }, [paramsKey, enabled, attempt]);
 
-  return { books, loading, error, reload: () => setAttempt((n) => n + 1) };
+  return {
+    books,
+    pagination,
+    loading,
+    error,
+    reload: () => setAttempt((n) => n + 1)
+  };
 };
