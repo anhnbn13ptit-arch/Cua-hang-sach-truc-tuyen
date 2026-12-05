@@ -6,6 +6,7 @@ import googleBooksRoute from "./modules/googleBooks/googleBooks.route";
 import bookRoute from "./modules/books/book.route";
 import authRoute from "./modules/auth/auth.route";
 import orderRoutes from './modules/orders/order.route';
+import { errorHandler, notFound } from "./middlewares/error";
 
 const app = express();
 
@@ -31,5 +32,8 @@ app.use((_req, res) => {
     message: "Route not found"
   });
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
