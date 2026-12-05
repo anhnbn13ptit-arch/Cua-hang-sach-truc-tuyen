@@ -32,4 +32,35 @@ app.use((_req, res) => {
   });
 });
 
+app.use(
+  (
+    err: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    const error = err as {
+      statusCode?: number;
+      status?: number;
+      name?: string;
+      message?: string;
+    };
+
+    let statusCode = error?.statusCode ?? error?.status ?? 500;
+    let message = error?.message || "Lỗi máy chủ";
+
+    if (error?.name === "CastError") {
+      statusCode = 400;
+      message = "ID không hợp lệ";
+    } else if (error?.name === "ValidationError") {
+      statusCode = 400;
+    }
+
+    res.status(statusCode).json({
+      success: false,
+      message
+    });
+  }
+);
+
 export default app;

@@ -28,8 +28,8 @@ export default function Cart() {
       <div className="cart-list">
         {items.map((i) => (
           <div className="cart-item" key={i._id}>
-            {i.image ? (
-              <img className="cart-item-img" src={i.image} alt={i.title} />
+            {i.image || i.thumbnail ? (
+              <img className="cart-item-img" src={i.image || i.thumbnail} alt={i.title} />
             ) : (
               <div className="cart-item-img" />
             )}
