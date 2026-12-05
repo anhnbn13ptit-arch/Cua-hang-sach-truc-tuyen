@@ -1,6 +1,9 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { removeFromCart, updateQuantity } from '../redux/cartSlice';
+import './Cart.css';
+
+const money = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 
 export default function Cart() {
   const items = useSelector((s) => s.cart.items);
@@ -9,36 +12,59 @@ export default function Cart() {
 
   if (items.length === 0) {
     return (
-      <div style={{ padding: 24 }}>
-        <p>Giỏ hàng trống.</p>
-        <Link to="/">Tiếp tục mua sắm</Link>
+      <div className="cart-page">
+        <div className="cart-empty">
+          <h2>Giỏ hàng của bạn đang trống</h2>
+          <Link to="/">Tiếp tục mua sắm</Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2>Giỏ hàng</h2>
-      {items.map((i) => (
-        <div key={i._id} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ flex: 1 }}>{i.title}</span>
-          <span>{i.price.toLocaleString('vi-VN')}đ</span>
-          <input
-            type="number"
-            min="1"
-            value={i.quantity}
-            style={{ width: 60 }}
-            onChange={(e) =>
-              dispatch(updateQuantity({ id: i._id, quantity: Number(e.target.value) }))
-            }
-          />
-          <button onClick={() => dispatch(removeFromCart(i._id))}>Xóa</button>
-        </div>
-      ))}
-      <h3>Tổng: {total.toLocaleString('vi-VN')}đ</h3>
-      <Link to="/checkout">
-        <button>Thanh toán</button>
-      </Link>
+    <div className="cart-page">
+      <h2 className="cart-title">Giỏ hàng ({items.length} sản phẩm)</h2>
+
+      <div className="cart-list">
+        {items.map((i) => (
+          <div className="cart-item" key={i._id}>
+            {i.image ? (
+              <img className="cart-item-img" src={i.image} alt={i.title} />
+            ) : (
+              <div className="cart-item-img" />
+            )}
+            <div className="cart-item-title">{i.title}</div>
+            <div className="cart-item-price">{money(i.price)}</div>
+            <div className="cart-qty">
+              <button
+                onClick={() =>
+                  dispatch(updateQuantity({ id: i._id, quantity: i.quantity - 1 }))
+                }
+              >
+                −
+              </button>
+              <span>{i.quantity}</span>
+              <button
+                onClick={() =>
+                  dispatch(updateQuantity({ id: i._id, quantity: i.quantity + 1 }))
+                }
+              >
+                +
+              </button>
+            </div>
+            <button className="cart-remove" onClick={() => dispatch(removeFromCart(i._id))}>
+              Xóa
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="cart-summary">
+        <span className="cart-total">Tổng: {money(total)}</span>
+        <Link to="/checkout">
+          <button className="cart-checkout">Thanh toán</button>
+        </Link>
+      </div>
     </div>
   );
 }
