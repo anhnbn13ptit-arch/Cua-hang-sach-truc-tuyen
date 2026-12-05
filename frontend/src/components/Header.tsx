@@ -8,7 +8,7 @@ import {
   UserRound
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
-import "../styles/auth.css";
+import "../styles/Auth.css";
 
 interface HeaderProps {
   onHome: () => void;

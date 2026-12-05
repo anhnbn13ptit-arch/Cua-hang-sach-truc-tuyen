@@ -18,9 +18,8 @@ import { useAuth } from "../hooks/useAuth";
 import { changePasswordRequest } from "../api/authApi";
 import { getErrorMessage } from "../api/axios";
 import type { User } from "../types/auth";
-import "../styles/auth.css";
-import "../styles/profile.css";
-
+import "../styles/Auth.css";
+import "../styles/Profile.css";
 interface FormMessageProps {
   error: string | null;
   success: string | null;
