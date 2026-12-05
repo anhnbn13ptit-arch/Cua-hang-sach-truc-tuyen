@@ -3,8 +3,8 @@
 Bài tập lớn môn Lập trình Web — Ứng dụng web fullstack bán sách trực tuyến (tham khảo mô hình Fahasa, IPM, NXB Kim Đồng).
 
 ## 1. Link Demo (Deploy)
-- **Frontend:** *(Dán link Vercel sau khi deploy ở Bước 4)*
-- **Backend API:** *(Dán link Render sau khi deploy ở Bước 3)*
+- **Frontend:** https://cua-hang-sach-truc-tuyen.vercel.app
+- **Backend API:** https://cua-hang-sach-truc-tuyen.onrender.com
 
 ## 2. Công nghệ sử dụng
 - **Frontend:** React 19, TypeScript, Vite, React Router, Redux Toolkit, Context API, Axios, Lucide Icons
@@ -29,3 +29,36 @@ Bài tập lớn môn Lập trình Web — Ứng dụng web fullstack bán sách
 ```bash
 git clone [https://github.com/anhnbn13ptit-arch/Cua-hang-sach-truc-tuyen.git](https://github.com/anhnbn13ptit-arch/Cua-hang-sach-truc-tuyen.git)
 cd Cua-hang-sach-truc-tuyen
+```
+
+### Bước 2: Chạy Backend
+```bash
+cd backend
+npm install
+```
+
+Tạo file `.env` trong thư mục `backend/` dựa theo file `backend/.env.example` và điền đầy đủ giá trị (`MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, ...).
+
+Khởi chạy server backend:
+```bash
+npm run dev
+```
+
+Backend chạy mặc định tại `http://localhost:5000`.
+
+### Bước 3: Chạy Frontend
+Mở một cửa sổ Terminal mới:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend chạy mặc định tại `http://localhost:5173`.
+
+## 5. Các API chính
+- **Auth:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
+- **Sách:** `GET /api/v1/books`, `GET /api/v1/books/:id`, `GET /api/v1/books/admin/all`, `POST /api/v1/books`, `PATCH /api/v1/books/:id`, `DELETE /api/v1/books/:id`
+- **Danh mục:** `GET /api/v1/categories`, `POST /api/v1/categories`, `PUT /api/v1/categories/:id`, `DELETE /api/v1/categories/:id`
+- **Đánh giá:** `GET /api/v1/books/:id/reviews`, `POST /api/v1/books/:id/reviews`, `PUT /api/v1/books/:id/reviews/:reviewId`, `DELETE /api/v1/books/:id/reviews/:reviewId`
+- **Đơn hàng:** `POST /api/orders`, `GET /api/orders/my`, `GET /api/orders`, `GET /api/orders/stats/revenue`, `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/address`, `PATCH /api/orders/:id/cancel`, `DELETE /api/orders/:id`

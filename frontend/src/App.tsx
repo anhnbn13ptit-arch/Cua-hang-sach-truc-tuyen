@@ -29,13 +29,34 @@ const App = () => (
           }
         />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/orders" element={<OrderHistory />} />
-        <Route path="/admin/orders" element={<AdminOrder />} />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute>
+              <OrderHistory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/orders"
+          element={
+            <ProtectedRoute requireAdmin>
+              <AdminOrder />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin/books"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requireAdmin>
               <AdminBookPage />
             </ProtectedRoute>
           }

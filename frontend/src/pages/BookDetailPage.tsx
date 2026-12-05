@@ -116,7 +116,8 @@ const BookDetailPage = () => {
     if (!goToCart || !alreadyInCart) {
       const payload = {
         ...book,
-        price: finalPrice
+        price: finalPrice,
+        image: book.thumbnail ?? ""
       };
 
       for (let i = 0; i < quantity; i++) {
