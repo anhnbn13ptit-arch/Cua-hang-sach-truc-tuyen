@@ -49,3 +49,52 @@ export const getBookById = async (
   );
   return data.data;
 };
+
+export interface BookFormPayload {
+  title: string;
+  authors: string[];
+  publisher?: string;
+  publishedDate?: string;
+  description?: string;
+  isbn?: string;
+  pageCount?: number;
+  language?: string;
+  thumbnail?: string;
+  category?: string | null;
+  price: number;
+  discountPrice?: number;
+  stock: number;
+  status: "active" | "inactive";
+  featured: boolean;
+}
+
+export const getAdminBooks = async (params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+}): Promise<BookListResponse> => {
+  const { data } = await api.get<BookListResponse>("/books/admin/all", {
+    params
+  });
+  return data;
+};
+
+export const createBook = async (payload: BookFormPayload): Promise<Book> => {
+  const { data } = await api.post<BookResponse>("/books", payload);
+  return data.data;
+};
+
+export const updateBook = async (
+  id: string,
+  payload: Partial<BookFormPayload>
+): Promise<Book> => {
+  const { data } = await api.patch<BookResponse>(
+    `/books/${encodeURIComponent(id)}`,
+    payload
+  );
+  return data.data;
+};
+
+export const deleteBook = async (id: string): Promise<void> => {
+  await api.delete(`/books/${encodeURIComponent(id)}`);
+};

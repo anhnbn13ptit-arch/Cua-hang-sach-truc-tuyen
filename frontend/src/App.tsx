@@ -10,6 +10,7 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderHistory from "./pages/OrderHistory";
 import AdminOrder from "./pages/AdminOrder";
+import AdminBookPage from "./pages/AdminBookPage";
 
 const App = () => (
   <BrowserRouter>
@@ -31,6 +32,14 @@ const App = () => (
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/orders" element={<OrderHistory />} />
         <Route path="/admin/orders" element={<AdminOrder />} />
+        <Route
+          path="/admin/books"
+          element={
+            <ProtectedRoute>
+              <AdminBookPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>

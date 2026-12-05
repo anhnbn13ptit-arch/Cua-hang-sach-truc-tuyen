@@ -66,9 +66,14 @@ const Header = ({
                 <span>{user.name}</span>
               </Link>
               {isAdmin && (
-                <span className="user__badge">
+                <Link
+                  to="/admin/books"
+                  className="user__badge"
+                  style={{ textDecoration: "none" }}
+                  title="Trang quản trị"
+                >
                   <ShieldCheck size={14} aria-hidden /> Admin
-                </span>
+                </Link>
               )}
               <button
                 type="button"
