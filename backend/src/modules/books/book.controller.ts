@@ -151,7 +151,14 @@ export const getAllBooks = async (
     const filter: Record<string, unknown> = { status: "active" };
 
     if (category) {
-      filter.categories = category;
+      const catDoc = await Category.findOne({ name: category })
+        .select("_id")
+        .lean();
+      if (catDoc) {
+        filter.$or = [{ category: catDoc._id }, { categories: category }];
+      } else {
+        filter.categories = category;
+      }
     }
 
     if (req.query.featured === "true") {
@@ -202,18 +209,43 @@ export const getCategories = async (
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
 
-    const categories = await Book.aggregate<{ _id: string; count: number }>([
-      { $match: { status: "active" } },
-      { $unwind: "$categories" },
-      { $match: { categories: { $ne: "" } } },
-      { $group: { _id: "$categories", count: { $sum: 1 } } },
-      { $sort: { count: -1, _id: 1 } },
-      { $limit: limit }
+    const [adminCategories, bookCategories] = await Promise.all([
+      Category.find().sort({ createdAt: -1 }).lean(),
+      Book.aggregate<{ _id: string; count: number }>([
+        { $match: { status: "active" } },
+        { $unwind: "$categories" },
+        { $match: { categories: { $ne: "" } } },
+        { $group: { _id: "$categories", count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+        { $limit: limit }
+      ])
     ]);
+
+    const countMap = new Map(bookCategories.map((c) => [c._id, c.count]));
+    const result: { name: string; count: number }[] = [];
+    const seen = new Set<string>();
+
+    // ưu tiên hiện hết danh mục admin tạo lên đầu
+    for (const cat of adminCategories) {
+      seen.add(cat.name);
+      result.push({
+        name: cat.name,
+        count: countMap.get(cat.name) ?? 0
+      });
+    }
+
+    // ghép thêm danh mục từ Google Books nếu chưa đủ limit
+    for (const c of bookCategories) {
+      if (result.length >= limit) break;
+      if (!seen.has(c._id)) {
+        seen.add(c._id);
+        result.push({ name: c._id, count: c.count });
+      }
+    }
 
     res.status(200).json({
       success: true,
-      data: categories.map((c) => ({ name: c._id, count: c.count }))
+      data: result
     });
   } catch (error: unknown) {
     res.status(500).json({
