@@ -13,7 +13,11 @@ import { useCategories } from "../hooks/useCategories";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type { Book } from "../types/book";
 import "../styles/MainPage.css";
+import { useDispatch, useSelector } from "react-redux";
+import { addToCart } from "../redux/cartSlice";
+import { getDiscountPercent } from "../utils/format";
 
+type CartState = { cart: { items: { quantity: number }[] } };
 const PAGE_SIZE = 12;
 const MAX_CATEGORIES = 8;
 
@@ -58,9 +62,22 @@ const MainPage = () => {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [page, setPage] = useState(1);
-  // Chưa có API giỏ hàng nên tạm chỉ đếm số lượng
-  const [cartCount, setCartCount] = useState(0);
-  const handleAddToCart = () => setCartCount((n) => n + 1);
+    const dispatch = useDispatch();
+  const cartCount = useSelector((s: CartState) =>
+    s.cart.items.reduce((n, i) => n + i.quantity, 0)
+  );
+
+  const handleAddToCart = (book: Book) => {
+    const percent = getDiscountPercent(book.price, book.discountPrice);
+    dispatch(
+      addToCart({
+        _id: book._id,
+        title: book.title,
+        price: percent > 0 ? (book.discountPrice as number) : book.price,
+        image: book.thumbnail ?? "",
+      })
+    );
+  };
 
   const allBooksRef = useRef<HTMLElement>(null);
 
