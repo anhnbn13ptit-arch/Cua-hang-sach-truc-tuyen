@@ -11,11 +11,12 @@ import BookCard from "../components/BookCard";
 import { useBooks } from "../hooks/useBooks";
 import { useCategories } from "../hooks/useCategories";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import type { Book } from "../types/book";
+import type { Book, BookSort } from "../types/book";
 import "../styles/MainPage.css";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../redux/cartSlice";
 import { getDiscountPercent } from "../utils/format";
+
 
 type CartState = { cart: { items: { quantity: number }[] } };
 const PAGE_SIZE = 12;
