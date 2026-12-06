@@ -203,6 +203,21 @@ const MainPage = () => {
                   ? `Kết quả${showLoading ? "" : ` (${total})`}`
                   : "Tất cả sách"}
               </h2>
+
+              <label className="sort">
+                <ArrowUpDown size={16} aria-hidden />
+                <span>Sắp xếp theo</span>
+                <select
+                  value={sort}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                >
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             {categories.length > 0 && (
