@@ -21,6 +21,13 @@ type CartState = { cart: { items: { quantity: number }[] } };
 const PAGE_SIZE = 12;
 const MAX_CATEGORIES = 8;
 
+const SORT_OPTIONS: { value: BookSort; label: string }[] = [
+  { value: "newest", label: "Mới nhất" },
+  { value: "bestselling", label: "Bán chạy nhất" },
+  { value: "price_asc", label: "Giá thấp đến cao" },
+  { value: "price_desc", label: "Giá cao đến thấp" }
+];
+
 interface ShelfProps {
   title: string;
   books: Book[];
@@ -62,7 +69,8 @@ const MainPage = () => {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [page, setPage] = useState(1);
-    const dispatch = useDispatch();
+  const [sort, setSort] = useState<BookSort>("newest");
+  const dispatch = useDispatch();
   const cartCount = useSelector((s: CartState) =>
     s.cart.items.reduce((n, i) => n + i.quantity, 0)
   );
@@ -127,6 +135,13 @@ const MainPage = () => {
   const handlePageChange = (next: number) => {
     setPage(next);
     allBooksRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleSortChange = (value: string) => {
+    const option = SORT_OPTIONS.find((o) => o.value === value);
+    if (!option) return;
+    setSort(option.value);
+    setPage(1);
   };
 
   const resetFilters = () => {
