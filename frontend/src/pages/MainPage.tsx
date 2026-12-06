@@ -102,7 +102,8 @@ const MainPage = () => {
     page,
     limit: PAGE_SIZE,
     search: debouncedQuery || undefined,
-    category: category === "all" ? undefined : category
+    category: category === "all" ? undefined : category,
+    sort
   });
 
   const featuredList = useBooks({ featured: true, limit: 12 }, !isFiltering);
