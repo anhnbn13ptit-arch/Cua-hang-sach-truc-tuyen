@@ -208,3 +208,31 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
 }
+
+.section__head { 
+  flex-wrap: wrap; 
+  gap: 12px;
+}
+.sort { 
+  display: inline-flex; 
+  align-items: center; 
+  gap: 8px; color: var(--muted); 
+  font-size: 14px; 
+}
+.sort select {
+  height: 38px; 
+  padding: 0 10px; 
+  border: 1px solid var(--line); 
+  border-radius: 6px;
+  background: var(--surface); 
+  color: var(--ink);
+  font: inherit; 
+  cursor: pointer;
+}
+.sort select:hover { 
+  border-color: var(--forest); 
+}
+
+@media (max-width: 560px) {
+  .sort span { display: none; }
+}
