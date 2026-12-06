@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import {
   AlertCircle,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
