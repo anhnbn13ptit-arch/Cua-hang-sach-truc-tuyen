@@ -20,7 +20,6 @@ export const importGoogleBook = async (
     const { volumeId } = req.params;
     const { price, discountPrice, stock } = req.body;
 
-    // Validate dữ liệu đầu vào
     if (
       typeof price !== "number" ||
       !Number.isFinite(price) ||
@@ -50,9 +49,7 @@ export const importGoogleBook = async (
         message: "Invalid discount price"
       });
       return;
-    }
 
-    // Kiểm tra sách đã tồn tại chưa
     const existingBook = await Book.findOne({
       googleBooksId: volumeId
     });
@@ -65,7 +62,6 @@ export const importGoogleBook = async (
       return;
     }
 
-    // Lấy thông tin sách từ Google Books
     const googleBook = await getBookById(volumeId);
 
     const newBook = await Book.create({
@@ -117,15 +113,12 @@ const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
   price_desc: { price: -1 }
 };
 
-// Chỉ nhận chuỗi (bỏ qua mảng/object do query string tạo ra) và cắt độ dài
 const readString = (value: unknown, maxLength: number): string | undefined => {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim().slice(0, maxLength);
   return trimmed || undefined;
 };
 
-// Lấy danh sách sách: tìm kiếm, lọc, sắp xếp, phân trang
-// GET /books?search=&category=&featured=true&sort=newest|bestselling|price_asc|price_desc&page=&limit=
 export const getAllBooks = async (
   req: Request,
   res: Response
@@ -147,7 +140,6 @@ export const getAllBooks = async (
       ? SORT_OPTIONS[sortKey]
       : SORT_OPTIONS.newest;
 
-    // Khách chỉ thấy sách đang bán
     const filter: Record<string, unknown> = { status: "active" };
 
     if (category) {
@@ -174,7 +166,6 @@ export const getAllBooks = async (
 
     const [books, total] = await Promise.all([
       Book.find(filter)
-        // _id để thứ tự ổn định khi nhiều sách cùng giá trị sắp xếp
         .sort({ ...sort, _id: -1 })
         .skip(skip)
         .limit(limit),
@@ -201,7 +192,6 @@ export const getAllBooks = async (
   }
 };
 
-// Danh sách thể loại đang có (để làm bộ lọc), nhiều sách nhất đứng đầu
 export const getCategories = async (
   req: Request,
   res: Response
@@ -225,7 +215,6 @@ export const getCategories = async (
     const result: { name: string; count: number }[] = [];
     const seen = new Set<string>();
 
-    // ưu tiên hiện hết danh mục admin tạo lên đầu
     for (const cat of adminCategories) {
       seen.add(cat.name);
       result.push({
@@ -234,7 +223,6 @@ export const getCategories = async (
       });
     }
 
-    // ghép thêm danh mục từ Google Books nếu chưa đủ limit
     for (const c of bookCategories) {
       if (result.length >= limit) break;
       if (!seen.has(c._id)) {
@@ -257,7 +245,6 @@ export const getCategories = async (
   }
 };
 
-// Lấy chi tiết một cuốn sách
 export const getBookByIdFromDB = async (
   req: Request<{ id: string }>,
   res: Response
@@ -297,7 +284,6 @@ export const getBookByIdFromDB = async (
   }
 };
 
-// Cập nhật thông tin sách
 export const updateBook = async (
   req: Request<{ id: string }>,
   res: Response
@@ -407,7 +393,6 @@ export const updateBook = async (
   }
 };
 
-// Xóa sách
 export const deleteBook = async (
   req: Request<{ id: string }>,
   res: Response
