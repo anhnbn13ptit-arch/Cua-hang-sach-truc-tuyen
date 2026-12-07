@@ -28,7 +28,6 @@ const userSchema = new Schema<IUser>(
       trim: true
     },
 
-    // select: false -> mặc định không trả password khi query
     password: {
       type: String,
       required: true,
