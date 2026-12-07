@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Download, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import Header from "../components/Header";
 import { useAuth } from "../hooks/useAuth";
 import { getErrorMessage } from "../api/axios";
@@ -15,8 +15,11 @@ import {
   createBook,
   deleteBook,
   getAdminBooks,
+  importGoogleBook,
+  searchGoogleBooks,
   updateBook,
-  type BookFormPayload
+  type BookFormPayload,
+  type GoogleBookItem
 } from "../api/bookApi";
 import type { Book } from "../types/book";
 import { formatPrice } from "../utils/format";
@@ -81,6 +84,20 @@ const AdminBookPage = () => {
   const [catFormError, setCatFormError] = useState("");
   const [savingCat, setSavingCat] = useState(false);
 
+  // State cho Modal nhập sách từ Google Books
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
+  const [googleQuery, setGoogleQuery] = useState("");
+  const [googleResults, setGoogleResults] = useState<GoogleBookItem[]>([]);
+  const [googleSearched, setGoogleSearched] = useState(false);
+  const [searchingGoogle, setSearchingGoogle] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+  const [selectedGoogleBook, setSelectedGoogleBook] =
+    useState<GoogleBookItem | null>(null);
+  const [importPrice, setImportPrice] = useState("");
+  const [importDiscountPrice, setImportDiscountPrice] = useState("");
+  const [importStock, setImportStock] = useState("10");
+  const [importingGoogle, setImportingGoogle] = useState(false);
+
   const loadData = async (keyword = "") => {
     setLoading(true);
     setError("");
@@ -113,7 +130,11 @@ const AdminBookPage = () => {
         <main className="admin-wrap">
           <div className="admin-card admin-empty">
             <p>Bạn cần đăng nhập bằng tài khoản Admin để truy cập trang này.</p>
-            <Link to="/" className="btn-primary-admin" style={{ textDecoration: "none" }}>
+            <Link
+              to="/"
+              className="btn-primary-admin"
+              style={{ textDecoration: "none" }}
+            >
               Về trang chủ
             </Link>
           </div>
@@ -121,6 +142,12 @@ const AdminBookPage = () => {
       </div>
     );
   }
+
+  const existingGoogleIds = new Set(
+    books
+      .map((b) => (b as Book & { googleBooksId?: string }).googleBooksId)
+      .filter((id): id is string => Boolean(id))
+  );
 
   const openCreateBook = () => {
     setEditingBookId(null);
@@ -146,7 +173,8 @@ const AdminBookPage = () => {
       thumbnail: book.thumbnail || "",
       category: catId,
       price: String(book.price),
-      discountPrice: book.discountPrice !== undefined ? String(book.discountPrice) : "",
+      discountPrice:
+        book.discountPrice !== undefined ? String(book.discountPrice) : "",
       stock: String(book.stock),
       status: book.status,
       featured: book.featured,
@@ -172,7 +200,10 @@ const AdminBookPage = () => {
       setBookFormError("Giá bán không hợp lệ");
       return;
     }
-    if (discountNum !== undefined && (!Number.isFinite(discountNum) || discountNum < 0 || discountNum > priceNum)) {
+    if (
+      discountNum !== undefined &&
+      (!Number.isFinite(discountNum) || discountNum < 0 || discountNum > priceNum)
+    ) {
       setBookFormError("Giá khuyến mãi phải nhỏ hơn hoặc bằng giá bán");
       return;
     }
@@ -225,6 +256,91 @@ const AdminBookPage = () => {
       await loadData(search);
     } catch (err) {
       alert(getErrorMessage(err));
+    }
+  };
+
+  const openGoogleModal = () => {
+    setGoogleQuery("");
+    setGoogleResults([]);
+    setGoogleSearched(false);
+    setGoogleError("");
+    setSelectedGoogleBook(null);
+    setImportPrice("");
+    setImportDiscountPrice("");
+    setImportStock("10");
+    setShowGoogleModal(true);
+  };
+
+  const handleGoogleSearch = async (e: FormEvent) => {
+    e.preventDefault();
+    const keyword = googleQuery.trim();
+    if (!keyword) {
+      setGoogleError("Vui lòng nhập tên sách, tác giả hoặc mã ISBN cần tìm");
+      return;
+    }
+
+    setSearchingGoogle(true);
+    setGoogleError("");
+    setSelectedGoogleBook(null);
+    try {
+      const results = await searchGoogleBooks(keyword, 12);
+      setGoogleResults(results);
+      setGoogleSearched(true);
+    } catch (err) {
+      setGoogleError(getErrorMessage(err));
+    } finally {
+      setSearchingGoogle(false);
+    }
+  };
+
+  const handleSelectGoogleBook = (item: GoogleBookItem) => {
+    setSelectedGoogleBook(item);
+    setImportPrice("");
+    setImportDiscountPrice("");
+    setImportStock("10");
+    setGoogleError("");
+  };
+
+  const handleImportGoogleBook = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedGoogleBook) return;
+
+    const priceNum = Number(importPrice);
+    const stockNum = Number(importStock);
+    const discountNum = importDiscountPrice.trim()
+      ? Number(importDiscountPrice)
+      : undefined;
+
+    if (!importPrice.trim() || !Number.isFinite(priceNum) || priceNum < 0) {
+      setGoogleError("Giá bán không hợp lệ");
+      return;
+    }
+    if (
+      discountNum !== undefined &&
+      (!Number.isFinite(discountNum) || discountNum < 0 || discountNum > priceNum)
+    ) {
+      setGoogleError("Giá khuyến mãi phải nhỏ hơn hoặc bằng giá gốc");
+      return;
+    }
+    if (!Number.isInteger(stockNum) || stockNum < 0) {
+      setGoogleError("Tồn kho phải là số nguyên không âm");
+      return;
+    }
+
+    setImportingGoogle(true);
+    setGoogleError("");
+    try {
+      await importGoogleBook(selectedGoogleBook.googleBooksId, {
+        price: priceNum,
+        discountPrice: discountNum,
+        stock: stockNum
+      });
+      setShowGoogleModal(false);
+      await loadData(search);
+    } catch (err) {
+      setGoogleError(getErrorMessage(err));
+    } finally {
+      setImportingGoogle(false);
     }
   };
 
@@ -296,7 +412,11 @@ const AdminBookPage = () => {
       <main className="admin-wrap">
         <div className="admin-top">
           <h1>Quản trị Cửa hàng sách</h1>
-          <Link to="/admin/orders" className="btn-secondary-admin" style={{ textDecoration: "none" }}>
+          <Link
+            to="/admin/orders"
+            className="btn-secondary-admin"
+            style={{ textDecoration: "none" }}
+          >
             Quản lý đơn hàng
           </Link>
         </div>
@@ -333,9 +453,23 @@ const AdminBookPage = () => {
                 />
               </form>
 
-              <button type="button" className="btn-primary-admin" onClick={openCreateBook}>
-                <Plus size={16} /> Thêm sách mới
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn-secondary-admin"
+                  onClick={openGoogleModal}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                >
+                  <Download size={16} /> Nhập từ Google Books
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary-admin"
+                  onClick={openCreateBook}
+                >
+                  <Plus size={16} /> Thêm sách mới
+                </button>
+              </div>
             </div>
 
             {loading ? (
@@ -376,7 +510,9 @@ const AdminBookPage = () => {
                                 <div className="admin-book-thumb" />
                               )}
                               <div>
-                                <div className="admin-book-title">{book.title}</div>
+                                <div className="admin-book-title">
+                                  {book.title}
+                                </div>
                                 <div className="admin-book-sub">
                                   {book.authors.join(", ") || "Chưa rõ tác giả"}
                                 </div>
@@ -386,11 +522,15 @@ const AdminBookPage = () => {
                           <td>{catLabel}</td>
                           <td>
                             <div>{formatPrice(book.discountPrice ?? book.price)}</div>
-                            {book.discountPrice !== undefined && book.discountPrice < book.price && (
-                              <div className="admin-book-sub" style={{ textDecoration: "line-through" }}>
-                                {formatPrice(book.price)}
-                              </div>
-                            )}
+                            {book.discountPrice !== undefined &&
+                              book.discountPrice < book.price && (
+                                <div
+                                  className="admin-book-sub"
+                                  style={{ textDecoration: "line-through" }}
+                                >
+                                  {formatPrice(book.price)}
+                                </div>
+                              )}
                           </td>
                           <td>{book.stock}</td>
                           <td>
@@ -430,7 +570,11 @@ const AdminBookPage = () => {
               <div style={{ color: "#4b5563", fontSize: 14 }}>
                 Danh sách danh mục dùng để phân loại sách
               </div>
-              <button type="button" className="btn-primary-admin" onClick={openCreateCat}>
+              <button
+                type="button"
+                className="btn-primary-admin"
+                onClick={openCreateCat}
+              >
                 <Plus size={16} /> Thêm danh mục
               </button>
             </div>
@@ -454,7 +598,9 @@ const AdminBookPage = () => {
                   <tbody>
                     {categories.map((cat) => (
                       <tr key={cat._id}>
-                        <td><strong>{cat.name}</strong></td>
+                        <td>
+                          <strong>{cat.name}</strong>
+                        </td>
                         <td>{cat.slug}</td>
                         <td>{cat.bookCount ?? 0}</td>
                         <td>{cat.description || "-"}</td>
@@ -509,7 +655,9 @@ const AdminBookPage = () => {
                   <input
                     required
                     value={bookForm.title}
-                    onChange={(e) => setBookForm({ ...bookForm, title: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, title: e.target.value })
+                    }
                   />
                 </label>
 
@@ -517,7 +665,9 @@ const AdminBookPage = () => {
                   Tác giả (cách nhau dấu phẩy)
                   <input
                     value={bookForm.authorsText}
-                    onChange={(e) => setBookForm({ ...bookForm, authorsText: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, authorsText: e.target.value })
+                    }
                     placeholder="VD: Nguyễn Nhật Ánh"
                   />
                 </label>
@@ -526,7 +676,9 @@ const AdminBookPage = () => {
                   Nhà xuất bản
                   <input
                     value={bookForm.publisher}
-                    onChange={(e) => setBookForm({ ...bookForm, publisher: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, publisher: e.target.value })
+                    }
                     placeholder="VD: NXB Kim Đồng, IPM"
                   />
                 </label>
@@ -535,7 +687,9 @@ const AdminBookPage = () => {
                   Danh mục
                   <select
                     value={bookForm.category}
-                    onChange={(e) => setBookForm({ ...bookForm, category: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, category: e.target.value })
+                    }
                   >
                     <option value="">-- Chưa chọn --</option>
                     {categories.map((cat) => (
@@ -569,7 +723,9 @@ const AdminBookPage = () => {
                     min={0}
                     required
                     value={bookForm.price}
-                    onChange={(e) => setBookForm({ ...bookForm, price: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, price: e.target.value })
+                    }
                   />
                 </label>
 
@@ -579,7 +735,12 @@ const AdminBookPage = () => {
                     type="number"
                     min={0}
                     value={bookForm.discountPrice}
-                    onChange={(e) => setBookForm({ ...bookForm, discountPrice: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({
+                        ...bookForm,
+                        discountPrice: e.target.value
+                      })
+                    }
                   />
                 </label>
 
@@ -590,7 +751,9 @@ const AdminBookPage = () => {
                     min={0}
                     required
                     value={bookForm.stock}
-                    onChange={(e) => setBookForm({ ...bookForm, stock: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, stock: e.target.value })
+                    }
                   />
                 </label>
 
@@ -600,7 +763,9 @@ const AdminBookPage = () => {
                     type="number"
                     min={0}
                     value={bookForm.pageCount}
-                    onChange={(e) => setBookForm({ ...bookForm, pageCount: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, pageCount: e.target.value })
+                    }
                   />
                 </label>
 
@@ -608,7 +773,12 @@ const AdminBookPage = () => {
                   Năm xuất bản
                   <input
                     value={bookForm.publishedDate}
-                    onChange={(e) => setBookForm({ ...bookForm, publishedDate: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({
+                        ...bookForm,
+                        publishedDate: e.target.value
+                      })
+                    }
                     placeholder="VD: 2025"
                   />
                 </label>
@@ -617,7 +787,9 @@ const AdminBookPage = () => {
                   Mã ISBN
                   <input
                     value={bookForm.isbn}
-                    onChange={(e) => setBookForm({ ...bookForm, isbn: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, isbn: e.target.value })
+                    }
                   />
                 </label>
 
@@ -625,7 +797,9 @@ const AdminBookPage = () => {
                   Link ảnh bìa
                   <input
                     value={bookForm.thumbnail}
-                    onChange={(e) => setBookForm({ ...bookForm, thumbnail: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, thumbnail: e.target.value })
+                    }
                     placeholder="https://..."
                   />
                 </label>
@@ -635,7 +809,9 @@ const AdminBookPage = () => {
                   <textarea
                     rows={3}
                     value={bookForm.description}
-                    onChange={(e) => setBookForm({ ...bookForm, description: e.target.value })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, description: e.target.value })
+                    }
                   />
                 </label>
 
@@ -643,7 +819,9 @@ const AdminBookPage = () => {
                   <input
                     type="checkbox"
                     checked={bookForm.featured}
-                    onChange={(e) => setBookForm({ ...bookForm, featured: e.target.checked })}
+                    onChange={(e) =>
+                      setBookForm({ ...bookForm, featured: e.target.checked })
+                    }
                   />
                   Hiển thị ở mục sách nổi bật
                 </label>
@@ -657,11 +835,255 @@ const AdminBookPage = () => {
                 >
                   Hủy
                 </button>
-                <button type="submit" className="btn-primary-admin" disabled={savingBook}>
-                  {savingBook ? "Đang lưu..." : editingBookId ? "Cập nhật" : "Thêm sách"}
+                <button
+                  type="submit"
+                  className="btn-primary-admin"
+                  disabled={savingBook}
+                >
+                  {savingBook
+                    ? "Đang lưu..."
+                    : editingBookId
+                      ? "Cập nhật"
+                      : "Thêm sách"}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showGoogleModal && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal" style={{ maxWidth: 680 }}>
+            <div className="admin-modal-head">
+              <h2>Nhập sách từ Google Books</h2>
+              <button
+                type="button"
+                className="admin-close-btn"
+                onClick={() => setShowGoogleModal(false)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {googleError && <div className="admin-error">{googleError}</div>}
+
+            {!selectedGoogleBook ? (
+              <div>
+                <form
+                  onSubmit={handleGoogleSearch}
+                  style={{ display: "flex", gap: 8, marginBottom: 14 }}
+                >
+                  <div className="admin-search" style={{ flex: 1 }}>
+                    <Search size={16} color="#6b7280" />
+                    <input
+                      type="text"
+                      placeholder="Nhập tên sách, tác giả hoặc ISBN (VD: Clean Code, Harry Potter)..."
+                      value={googleQuery}
+                      onChange={(e) => setGoogleQuery(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn-primary-admin"
+                    disabled={searchingGoogle}
+                  >
+                    {searchingGoogle ? "Đang tìm..." : "Tìm kiếm"}
+                  </button>
+                </form>
+
+                {searchingGoogle ? (
+                  <p className="admin-empty">
+                    Đang tra cứu trên Google Books...
+                  </p>
+                ) : googleResults.length === 0 ? (
+                  <p className="admin-empty">
+                    {googleSearched
+                      ? "Không tìm thấy cuốn sách nào phù hợp trên Google Books."
+                      : "Nhập từ khóa để tìm kiếm và nhập nhanh sách vào cửa hàng."}
+                  </p>
+                ) : (
+                  <div
+                    style={{
+                      maxHeight: 400,
+                      overflowY: "auto",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10
+                    }}
+                  >
+                    {googleResults.map((item) => {
+                      const alreadyImported = existingGoogleIds.has(
+                        item.googleBooksId
+                      );
+
+                      return (
+                        <div
+                          key={item.googleBooksId}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            padding: 10,
+                            border: "1px solid #e5e7eb",
+                            borderRadius: 8
+                          }}
+                        >
+                          <div className="admin-book-cell" style={{ flex: 1 }}>
+                            {item.thumbnail ? (
+                              <img
+                                src={item.thumbnail}
+                                alt={item.title}
+                                className="admin-book-thumb"
+                              />
+                            ) : (
+                              <div className="admin-book-thumb" />
+                            )}
+                            <div>
+                              <div className="admin-book-title">
+                                {item.title}
+                              </div>
+                              <div className="admin-book-sub">
+                                {item.authors.join(", ") || "Chưa rõ tác giả"}
+                                {item.publishedDate
+                                  ? ` · ${item.publishedDate}`
+                                  : ""}
+                              </div>
+                              {item.isbn && (
+                                <div className="admin-book-sub">
+                                  ISBN: {item.isbn}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            className={
+                              alreadyImported
+                                ? "btn-secondary-admin"
+                                : "btn-primary-admin"
+                            }
+                            disabled={alreadyImported}
+                            onClick={() => handleSelectGoogleBook(item)}
+                            style={{ whiteSpace: "nowrap" }}
+                          >
+                            {alreadyImported ? "Đã có trong kho" : "Chọn nhập"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleImportGoogleBook}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 12,
+                    padding: 12,
+                    marginBottom: 14,
+                    background: "#f9fafb",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: 8
+                  }}
+                >
+                  {selectedGoogleBook.thumbnail ? (
+                    <img
+                      src={selectedGoogleBook.thumbnail}
+                      alt={selectedGoogleBook.title}
+                      className="admin-book-thumb"
+                      style={{ width: 56, height: 80 }}
+                    />
+                  ) : (
+                    <div
+                      className="admin-book-thumb"
+                      style={{ width: 56, height: 80 }}
+                    />
+                  )}
+                  <div style={{ flex: 1 }}>
+                    <div className="admin-book-title">
+                      {selectedGoogleBook.title}
+                    </div>
+                    <div className="admin-book-sub">
+                      Tác giả:{" "}
+                      {selectedGoogleBook.authors.join(", ") || "Chưa rõ"}
+                    </div>
+                    {selectedGoogleBook.publisher && (
+                      <div className="admin-book-sub">
+                        NXB: {selectedGoogleBook.publisher}
+                        {selectedGoogleBook.publishedDate
+                          ? ` (${selectedGoogleBook.publishedDate})`
+                          : ""}
+                      </div>
+                    )}
+                    {selectedGoogleBook.isbn && (
+                      <div className="admin-book-sub">
+                        ISBN: {selectedGoogleBook.isbn}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="admin-form-grid">
+                  <label className="admin-field">
+                    Giá gốc (VNĐ) *
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      placeholder="VD: 150000"
+                      value={importPrice}
+                      onChange={(e) => setImportPrice(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="admin-field">
+                    Giá khuyến mãi (VNĐ)
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Để trống nếu không giảm"
+                      value={importDiscountPrice}
+                      onChange={(e) => setImportDiscountPrice(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="admin-field full">
+                    Số lượng tồn kho *
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={importStock}
+                      onChange={(e) => setImportStock(e.target.value)}
+                    />
+                  </label>
+                </div>
+
+                <div className="admin-modal-foot">
+                  <button
+                    type="button"
+                    className="btn-secondary-admin"
+                    onClick={() => {
+                      setSelectedGoogleBook(null);
+                      setGoogleError("");
+                    }}
+                  >
+                    Quay lại danh sách
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary-admin"
+                    disabled={importingGoogle}
+                  >
+                    {importingGoogle ? "Đang nhập..." : "Nhập vào kho"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
@@ -712,8 +1134,16 @@ const AdminBookPage = () => {
                 >
                   Hủy
                 </button>
-                <button type="submit" className="btn-primary-admin" disabled={savingCat}>
-                  {savingCat ? "Đang lưu..." : editingCatId ? "Cập nhật" : "Thêm mới"}
+                <button
+                  type="submit"
+                  className="btn-primary-admin"
+                  disabled={savingCat}
+                >
+                  {savingCat
+                    ? "Đang lưu..."
+                    : editingCatId
+                      ? "Cập nhật"
+                      : "Thêm mới"}
                 </button>
               </div>
             </form>

@@ -98,3 +98,55 @@ export const updateBook = async (
 export const deleteBook = async (id: string): Promise<void> => {
   await api.delete(`/books/${encodeURIComponent(id)}`);
 };
+
+export interface GoogleBookItem {
+  googleBooksId: string;
+  title: string;
+  authors: string[];
+  publisher: string;
+  publishedDate: string;
+  description: string;
+  isbn: string;
+  pageCount: number;
+  language: string;
+  thumbnail: string;
+  categories: string[];
+}
+
+interface GoogleBookSearchResponse {
+  success: boolean;
+  data: {
+    totalItems: number;
+    books: GoogleBookItem[];
+  };
+}
+
+export interface ImportGoogleBookPayload {
+  price: number;
+  discountPrice?: number;
+  stock: number;
+}
+
+export const searchGoogleBooks = async (
+  q: string,
+  maxResults = 12
+): Promise<GoogleBookItem[]> => {
+  const { data } = await api.get<GoogleBookSearchResponse>(
+    "/google-books/search",
+    {
+      params: { q, maxResults }
+    }
+  );
+  return data.data.books;
+};
+
+export const importGoogleBook = async (
+  volumeId: string,
+  payload: ImportGoogleBookPayload
+): Promise<Book> => {
+  const { data } = await api.post<BookResponse>(
+    `/books/import/google-books/${encodeURIComponent(volumeId)}`,
+    payload
+  );
+  return data.data;
+};
