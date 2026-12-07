@@ -1,7 +1,6 @@
 import User from "../models/user";
 import { hashPassword } from "../modules/auth/auth.service";
 
-// Tạo tài khoản admin từ biến môi trường nếu chưa có
 const seedAdmin = async (): Promise<void> => {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
