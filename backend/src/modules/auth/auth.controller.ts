@@ -116,7 +116,6 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       user?.password ?? DUMMY_HASH
     );
 
-    // Dùng chung một thông báo để không lộ email nào đã đăng ký
     if (!user || !isMatch) {
       res.status(401).json({
         success: false,
