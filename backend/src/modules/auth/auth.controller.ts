@@ -64,7 +64,6 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Luôn tạo role "user", không bao giờ nhận role từ client
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
@@ -142,7 +141,6 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-// Lấy thông tin tài khoản đang đăng nhập
 export const getMe = (req: Request, res: Response): void => {
   if (!req.user) {
     res.status(401).json({
@@ -158,7 +156,6 @@ export const getMe = (req: Request, res: Response): void => {
   });
 };
 
-// Cập nhật hồ sơ 
 export const updateProfile = async (
   req: Request,
   res: Response
@@ -213,7 +210,6 @@ export const updateProfile = async (
   }
 };
 
-// Đổi mật khẩu
 export const changePassword = async (
   req: Request,
   res: Response
@@ -300,7 +296,6 @@ export const deleteAccount = async (
       return;
     }
 
-    // Tránh vô tình xóa mất tài khoản quản trị
     if (req.user.role === "admin") {
       res.status(403).json({
         success: false,
