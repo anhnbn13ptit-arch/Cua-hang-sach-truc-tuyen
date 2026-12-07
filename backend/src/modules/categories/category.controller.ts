@@ -7,8 +7,6 @@ interface CategoryBody {
   name?: string;
   description?: string;
 }
-
-// Kiểm tra lỗi trùng dữ liệu của MongoDB (trùng name hoặc slug)
 const isDuplicateKeyError = (error: unknown): boolean => {
   return (
     typeof error === "object" &&
@@ -18,7 +16,6 @@ const isDuplicateKeyError = (error: unknown): boolean => {
   );
 };
 
-// GET /api/v1/categories - Lấy tất cả danh mục (kèm số lượng sách trong từng danh mục)
 export const getAllCategories = async (
   _req: Request,
   res: Response
@@ -32,7 +29,6 @@ export const getAllCategories = async (
       ])
     ]);
 
-    // Tạo map để tra nhanh số sách theo id danh mục
     const countMap = new Map(
       bookCounts.map((item) => [String(item._id), item.count])
     );
@@ -92,7 +88,6 @@ export const getCategoryById = async (
   }
 };
 
-// POST /api/v1/categories - Tạo danh mục mới (Admin)
 export const createCategory = async (
   req: Request<object, object, CategoryBody>,
   res: Response
@@ -239,7 +234,6 @@ export const updateCategory = async (
   }
 };
 
-// DELETE /api/v1/categories/:id - Xóa danh mục (Admin)
 export const deleteCategory = async (
   req: Request<{ id: string }>,
   res: Response
@@ -265,7 +259,6 @@ export const deleteCategory = async (
       return;
     }
 
-    // Chặn xóa nếu vẫn còn sách đang gán vào danh mục này
     const bookCount = await Book.countDocuments({ category: id });
     if (bookCount > 0) {
       res.status(400).json({
