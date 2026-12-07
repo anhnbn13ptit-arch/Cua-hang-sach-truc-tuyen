@@ -2,7 +2,6 @@ import { NextFunction, Request, Response } from "express";
 import User, { IUser, UserRole } from "../models/user";
 import { verifyToken } from "../modules/auth/auth.service";
 
-// Thêm req.user vào kiểu Request của Express
 declare global {
   namespace Express {
     interface Request {
@@ -11,7 +10,6 @@ declare global {
   }
 }
 
-// Yêu cầu đăng nhập: đọc "Authorization: Bearer <token>"
 export const authenticate = async (
   req: Request,
   res: Response,
@@ -30,7 +28,6 @@ export const authenticate = async (
   try {
     const userId = verifyToken(header.slice(7));
 
-    // Đọc lại từ DB để role luôn mới nhất và tài khoản đã xóa không còn dùng được
     const user = await User.findById(userId);
 
     if (!user) {
@@ -51,7 +48,6 @@ export const authenticate = async (
   }
 };
 
-// Giới hạn theo vai trò, dùng sau authenticate
 export const authorize =
   (...roles: UserRole[]) =>
   (req: Request, res: Response, next: NextFunction): void => {
